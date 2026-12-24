@@ -1,0 +1,747 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>AERIS — Drone Photography &amp; Film</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#051019; --panel:#0a1e2e; --panel2:#0d2639;
+  --cyan:#3ee6ff; --amber:#ffb340; --red:#ff4d4d;
+  --paper:#ecf7fc; --muted:#9dbccd; --line:rgba(62,230,255,.22);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+html,body{overflow-x:clip}
+body{margin:0;background:var(--ink);color:var(--paper);font-family:Archivo,system-ui,sans-serif;overflow-x:hidden;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+::selection{background:var(--cyan);color:#03222e}
+img{max-width:100%;display:block}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.mono{font-family:"IBM Plex Mono",monospace}
+a{color:inherit}
+
+/* ---------- HUD header ---------- */
+header{position:fixed;top:0;left:0;width:100%;max-width:100vw;z-index:50;display:flex;align-items:center;gap:18px;
+  padding:14px clamp(16px,4vw,44px);background:linear-gradient(180deg,rgba(5,16,25,.88),rgba(5,16,25,0));}
+.logo{display:flex;align-items:center;gap:11px;text-decoration:none;font-weight:900;letter-spacing:.22em;font-size:19px}
+.logo .mark{width:34px;height:34px;border:1.5px solid var(--cyan);border-radius:50%;display:grid;place-items:center;position:relative}
+.logo .mark::before,.logo .mark::after{content:"";position:absolute;background:var(--cyan)}
+.logo .mark::before{width:16px;height:1.5px}
+.logo .mark::after{width:1.5px;height:16px}
+.logo .mark i{width:6px;height:6px;border-radius:50%;background:var(--amber);z-index:1}
+.logo small{display:block;font-size:9px;letter-spacing:.34em;color:var(--cyan);font-weight:600}
+nav{margin-left:auto;display:flex;gap:6px;align-items:center}
+nav a{text-decoration:none;font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.14em;
+  padding:10px 13px;border-radius:99px;color:var(--muted);min-height:38px;display:inline-flex;align-items:center}
+nav a:hover{color:var(--paper);background:rgba(62,230,255,.1)}
+nav a.cta{background:var(--amber);color:#2a1800;font-weight:600}
+nav a.cta:hover{background:#ffc266}
+@media(max-width:760px){nav a:not(.cta){display:none}}
+
+/* ---------- Flight deck hero ---------- */
+.deck{position:relative;min-height:100svh;overflow:hidden;display:flex;flex-direction:column}
+.deck .feed{position:absolute;inset:-6%;background:url(assets/img1.jpg) center/cover no-repeat;
+  will-change:transform;transform:scale(1.12)}
+.deck .feed::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(5,16,25,.55),rgba(5,16,25,.05) 34%,rgba(5,16,25,.12) 58%,rgba(5,16,25,.94) 96%),
+             linear-gradient(90deg,rgba(5,16,25,.55),transparent 45%)}
+.grid-overlay{position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background:linear-gradient(rgba(62,230,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(62,230,255,.07) 1px,transparent 1px);
+  background-size:72px 72px;mask-image:radial-gradient(ellipse at center,black 30%,transparent 88%)}
+.cloud{position:absolute;border-radius:50%;filter:blur(38px);background:rgba(255,255,255,.5);pointer-events:none;will-change:transform}
+.cloud.c1{width:46vw;height:15vw;top:8%;left:-12%;animation:drift 46s linear infinite}
+.cloud.c2{width:34vw;height:11vw;top:26%;left:-20%;opacity:.55;animation:drift 64s linear infinite;animation-delay:-30s}
+.cloud.c3{width:26vw;height:9vw;top:52%;left:-14%;opacity:.35;animation:drift 54s linear infinite;animation-delay:-14s}
+@keyframes drift{to{transform:translateX(135vw)}}
+.corner{position:absolute;width:34px;height:34px;border:2px solid rgba(236,247,252,.75);pointer-events:none;z-index:3}
+.corner.tl{top:84px;left:22px;border-right:0;border-bottom:0}
+.corner.tr{top:84px;right:22px;border-left:0;border-bottom:0}
+.corner.bl{bottom:118px;left:22px;border-right:0;border-top:0}
+.corner.br{bottom:118px;right:22px;border-left:0;border-top:0}
+.crosshair{position:absolute;left:50%;top:42%;width:74px;height:74px;transform:translate(-50%,-50%);pointer-events:none;z-index:3;opacity:.85}
+.crosshair::before,.crosshair::after{content:"";position:absolute;background:rgba(236,247,252,.8)}
+.crosshair::before{left:50%;top:0;width:1.5px;height:100%}
+.crosshair::after{top:50%;left:0;height:1.5px;width:100%}
+.crosshair i{position:absolute;inset:22px;border:1.5px solid var(--amber);border-radius:50%}
+.rec{position:absolute;top:92px;right:clamp(18px,5vw,64px);z-index:4;display:flex;align-items:center;gap:9px;
+  font-family:"IBM Plex Mono",monospace;font-size:13px;letter-spacing:.12em;background:rgba(5,16,25,.55);
+  padding:9px 14px;border:1px solid var(--line);border-radius:8px;backdrop-filter:blur(6px)}
+.rec b{width:10px;height:10px;border-radius:50%;background:var(--red);animation:blink 1.2s steps(2) infinite}
+@keyframes blink{50%{opacity:.15}}
+.coords{position:absolute;top:92px;left:clamp(18px,5vw,64px);z-index:4;font-family:"IBM Plex Mono",monospace;
+  font-size:12px;letter-spacing:.1em;color:var(--paper);background:rgba(5,16,25,.55);padding:9px 14px;
+  border:1px solid var(--line);border-radius:8px;backdrop-filter:blur(6px)}
+.coords span{color:var(--cyan)}
+
+/* drone */
+#drone{position:absolute;left:0;top:0;width:150px;z-index:5;pointer-events:none;will-change:transform;
+  filter:drop-shadow(0 26px 22px rgba(0,0,0,.45))}
+#drone .prop{transform-origin:center;animation:spin .14s linear infinite}
+@keyframes spin{to{transform:rotate(180deg)}}
+#droneShadow{position:absolute;left:0;top:0;width:120px;height:26px;border-radius:50%;z-index:2;pointer-events:none;
+  background:radial-gradient(ellipse,rgba(0,0,0,.5),transparent 70%);filter:blur(4px);will-change:transform}
+
+.deck-copy{position:relative;z-index:6;margin-top:auto;padding:0 clamp(18px,5vw,64px);max-width:900px}
+.deck-copy .tag{display:inline-flex;gap:10px;align-items:center;font-family:"IBM Plex Mono",monospace;font-size:12px;
+  letter-spacing:.22em;color:var(--cyan);border:1px solid var(--line);border-radius:99px;padding:8px 15px;
+  background:rgba(5,16,25,.5);backdrop-filter:blur(6px)}
+.deck-copy .tag i{width:7px;height:7px;border-radius:50%;background:#37e08b;box-shadow:0 0 0 0 rgba(55,224,139,.6);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent}}
+h1{margin:20px 0 0;font-size:clamp(44px,8.4vw,112px);line-height:.94;font-weight:900;letter-spacing:-.015em;text-transform:uppercase}
+h1 .thin{display:block;color:transparent;-webkit-text-stroke:2px var(--paper)}
+h1 .amber{color:var(--amber)}
+.deck-copy p{max-width:540px;color:#d5e9f2;font-size:clamp(16px,2vw,19px);line-height:1.55;margin:20px 0 0}
+.deck-ctas{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+.btn{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;letter-spacing:.04em;
+  padding:16px 26px;border-radius:12px;border:1px solid transparent;min-height:52px;font-size:15px;transition:transform .2s,background .2s}
+.btn:hover{transform:translateY(-2px)}
+.btn.amber{background:var(--amber);color:#2a1800}
+.btn.ghost{background:rgba(5,16,25,.5);border-color:var(--line);color:var(--paper);backdrop-filter:blur(6px)}
+
+/* telemetry + controls */
+.telemetry{position:absolute;right:clamp(18px,5vw,64px);top:50%;transform:translateY(-58%);z-index:6;
+  display:flex;flex-direction:column;gap:10px;width:168px}
+.telemetry .cell{background:rgba(5,16,25,.58);border:1px solid var(--line);border-radius:10px;padding:10px 14px;backdrop-filter:blur(8px)}
+.telemetry .k{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.24em;color:var(--cyan)}
+.telemetry .v{font-family:"IBM Plex Mono",monospace;font-size:24px;font-weight:600;line-height:1.15}
+.telemetry .v small{font-size:12px;color:var(--muted)}
+.battbar{height:5px;border-radius:99px;background:rgba(255,255,255,.15);margin-top:7px;overflow:hidden}
+.battbar i{display:block;height:100%;width:87%;background:#37e08b;border-radius:99px;transition:width .6s}
+@media(max-width:980px){.telemetry{display:none}.coords{display:none}}
+.controls{position:relative;z-index:6;margin:30px clamp(18px,5vw,64px) 26px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;
+  background:rgba(7,24,38,.72);border:1px solid var(--line);border-radius:16px;padding:14px 16px;backdrop-filter:blur(12px)}
+.controls .lbl{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.24em;color:var(--cyan);width:100%}
+.modes{display:flex;gap:8px;flex-wrap:wrap}
+.mode{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:99px;padding:11px 18px;
+  font-family:"IBM Plex Mono",monospace;font-size:12.5px;letter-spacing:.1em;min-height:42px;transition:.2s}
+.mode:hover{color:var(--paper)}
+.mode.on{background:var(--cyan);border-color:var(--cyan);color:#03222e;font-weight:600}
+.altctl{margin-left:auto;display:flex;align-items:center;gap:14px;min-width:min(320px,100%)}
+.altctl label{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.16em;color:var(--muted);white-space:nowrap}
+.altctl output{font-family:"IBM Plex Mono",monospace;font-size:16px;color:var(--amber);min-width:64px;text-align:right}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:5px;border-radius:99px;background:linear-gradient(90deg,var(--cyan),var(--amber));outline:none;min-height:32px;background-clip:content-box;padding:14px 0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--paper);border:3px solid var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.5);cursor:grab}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--paper);border:3px solid var(--ink);cursor:grab}
+.hint{width:100%;font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--muted);letter-spacing:.06em}
+
+/* marquee */
+.marquee{border-block:1px solid var(--line);background:var(--panel);overflow:hidden;padding:16px 0}
+.marquee .track{display:flex;gap:0;width:max-content;animation:scroll 26s linear infinite}
+.marquee span{font-weight:800;letter-spacing:.18em;font-size:15px;padding:0 22px;white-space:nowrap;color:var(--muted)}
+.marquee span b{color:var(--amber);font-weight:800}
+@keyframes scroll{to{transform:translateX(-50%)}}
+
+/* sections */
+section{scroll-margin-top:64px;padding:clamp(70px,10vw,130px) clamp(18px,5vw,64px)}
+.sec-head{display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:44px}
+.sec-head .no{font-family:"IBM Plex Mono",monospace;color:var(--cyan);font-size:13px;letter-spacing:.24em}
+h2{margin:6px 0 0;font-size:clamp(34px,5.4vw,64px);line-height:1.02;font-weight:900;text-transform:uppercase;letter-spacing:-.01em}
+h2 em{font-style:normal;color:var(--cyan)}
+.sec-head p{max-width:420px;color:var(--muted);line-height:1.6;margin:0 0 6px auto}
+.reveal.in{animation:fadeUp .8s cubic-bezier(.2,.7,.2,1) both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}
+
+/* missions accordion rows */
+.missions{display:grid;grid-template-columns:330px 1fr;gap:clamp(24px,5vw,70px)}
+@media(max-width:860px){.missions{grid-template-columns:1fr}}
+.missions .sticky h2{font-size:clamp(34px,4.2vw,52px)}
+.missions .sticky{position:sticky;top:110px;align-self:start}
+@media(max-width:860px){.missions .sticky{position:static}}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:28px}
+.stats .s{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel)}
+.stats .n{font-size:30px;font-weight:900;color:var(--amber)}
+.stats .t{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.16em;color:var(--muted);margin-top:4px;line-height:1.5}
+.mrow{border-top:1px solid var(--line)}
+.mrow:last-child{border-bottom:1px solid var(--line)}
+.mrow>button{width:100%;display:flex;align-items:center;gap:clamp(14px,3vw,34px);background:none;border:0;color:var(--paper);
+  text-align:left;padding:26px 6px;min-height:64px}
+.mrow .idx{font-family:"IBM Plex Mono",monospace;color:var(--cyan);font-size:14px}
+.mrow .ttl{font-size:clamp(22px,3.4vw,38px);font-weight:800;text-transform:uppercase;letter-spacing:.01em;flex:1;transition:color .2s,transform .25s}
+.mrow>button:hover .ttl{color:var(--cyan);transform:translateX(6px)}
+.mrow .alt{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);letter-spacing:.1em}
+.mrow .plus{width:38px;height:38px;flex:none;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;
+  font-size:20px;color:var(--amber);transition:transform .35s}
+.mrow.open .plus{transform:rotate(45deg)}
+.mbody{max-height:0;overflow:hidden;transition:max-height .55s cubic-bezier(.2,.7,.2,1)}
+.mbody .inner{display:grid;grid-template-columns:1.2fr .8fr;gap:26px;padding:4px 6px 32px clamp(40px,6vw,84px)}
+@media(max-width:700px){.mbody .inner{grid-template-columns:1fr;padding-left:6px}.mrow .alt{display:none}}
+.mbody p{color:var(--muted);line-height:1.65;margin:0}
+.mbody ul{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.mbody li{font-family:"IBM Plex Mono",monospace;font-size:13px;color:#cfe7f1;display:flex;gap:10px}
+.mbody li::before{content:"▸";color:var(--amber)}
+
+/* flight log gallery */
+.log{background:linear-gradient(180deg,var(--ink),var(--panel) 18%,var(--panel) 82%,var(--ink))}
+.log-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+.shot{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);cursor:zoom-in;background:var(--panel2);padding:0;text-align:left}
+.shot img{width:100%;height:100%;object-fit:cover;transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
+.shot:hover img{transform:scale(1.09) translateX(-1.5%)}
+.shot figcaption{position:absolute;inset:auto 0 0 0;padding:44px 20px 16px;display:flex;justify-content:space-between;gap:12px;align-items:flex-end;
+  background:linear-gradient(180deg,transparent,rgba(5,16,25,.88));color:var(--paper)}
+.shot .cap{font-weight:800;font-size:18px;text-transform:uppercase;letter-spacing:.03em}
+.shot .meta{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--cyan);letter-spacing:.1em;text-align:right;white-space:nowrap}
+.shot .frame{position:absolute;top:14px;left:14px;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.14em;
+  background:rgba(5,16,25,.6);border:1px solid var(--line);padding:6px 10px;border-radius:7px;color:var(--paper)}
+.s1{grid-column:span 7;aspect-ratio:16/10}.s2{grid-column:span 5;aspect-ratio:16/12.9}
+.s3{grid-column:span 5;aspect-ratio:16/11}.s4{grid-column:span 7;aspect-ratio:16/8.6}
+@media(max-width:760px){.s1,.s2,.s3,.s4{grid-column:span 12;aspect-ratio:16/10}}
+
+/* altitude pricing */
+.ruler{position:relative;margin:64px 6px 8px;height:2px;background:linear-gradient(90deg,var(--cyan),var(--amber))}
+.ruler .stop{position:absolute;top:50%;transform:translate(-50%,-50%);width:52px;height:52px;border-radius:50%;
+  border:2px solid var(--cyan);background:var(--ink);color:var(--paper);font-family:"IBM Plex Mono",monospace;
+  font-size:12px;font-weight:600;transition:.25s}
+.ruler .stop small{display:block;font-size:9px;color:var(--muted);font-weight:400}
+.ruler .stop.on{background:var(--amber);border-color:var(--amber);color:#2a1800;transform:translate(-50%,-50%) scale(1.14)}
+.ruler .stop.on small{color:#6b4400}
+.ruler .lab{max-width:34vw;text-align:center;position:absolute;top:-34px;transform:translateX(-50%);font-family:"IBM Plex Mono",monospace;
+  font-size:11px;letter-spacing:.18em;color:var(--muted);white-space:nowrap}
+.price-panel{margin-top:56px;border:1px solid var(--line);border-radius:22px;background:var(--panel);
+  display:grid;grid-template-columns:1fr 1fr 1fr;overflow:hidden}
+@media(max-width:820px){.price-panel{grid-template-columns:1fr}}
+.price-panel>div{padding:34px}
+.price-panel .mid{border-inline:1px solid var(--line)}
+@media(max-width:820px){.price-panel .mid{border-inline:0;border-block:1px solid var(--line)}}
+.price-panel .k{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.24em;color:var(--cyan)}
+.price-panel .big{font-size:clamp(38px,5vw,56px);font-weight:900;margin-top:10px}
+.price-panel .big small{font-size:15px;color:var(--muted);font-weight:600}
+.price-panel p{color:var(--muted);line-height:1.6;margin:12px 0 0}
+.price-panel ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:11px}
+.price-panel li{display:flex;gap:10px;color:#d9edf6;line-height:1.45}
+.price-panel li::before{content:"✓";color:#37e08b;font-weight:800}
+.fade-swap{transition:opacity .25s,transform .25s}
+.fade-swap.out{opacity:0;transform:translateY(8px)}
+
+/* process flight path */
+.path-wrap{position:relative}
+.path-svg{width:100%;height:auto;display:block}
+.waypoints{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:8px}
+@media(max-width:820px){.waypoints{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.waypoints{grid-template-columns:1fr}}
+.wp{border-top:2px solid var(--line);padding-top:18px;position:relative}
+.wp::before{content:"";position:absolute;top:-7px;left:0;width:12px;height:12px;border-radius:50%;background:var(--amber)}
+.wp .n{font-family:"IBM Plex Mono",monospace;color:var(--cyan);font-size:12px;letter-spacing:.2em}
+.wp h3{margin:8px 0 8px;font-size:20px;text-transform:uppercase}
+.wp p{margin:0;color:var(--muted);line-height:1.6;font-size:15px}
+
+/* booking */
+.book{display:grid;grid-template-columns:1fr 1fr;gap:clamp(26px,5vw,70px);align-items:start}
+@media(max-width:860px){.book{grid-template-columns:1fr}}
+form{display:grid;gap:16px}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:560px){.frow{grid-template-columns:1fr}}
+label.f{display:grid;gap:8px;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.2em;color:var(--cyan)}
+label.f input,label.f select{background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--paper);
+  padding:15px 16px;font-family:Archivo,sans-serif;font-size:16px;letter-spacing:0;min-height:52px;width:100%}
+label.f input:focus,label.f select:focus{outline:2px solid var(--cyan);outline-offset:1px}
+.plan{border:1.5px dashed rgba(255,179,64,.55);border-radius:20px;padding:30px;background:rgba(255,179,64,.05);position:sticky;top:110px}
+@media(max-width:860px){.plan{position:static}}
+.plan .k{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.24em;color:var(--amber)}
+.plan h3{margin:10px 0 4px;font-size:26px;text-transform:uppercase}
+.plan dl{margin:20px 0;display:grid;gap:0}
+.plan dl div{display:flex;justify-content:space-between;gap:18px;padding:11px 0;border-bottom:1px solid var(--line)}
+.plan dt{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.14em;color:var(--muted)}
+.plan dd{margin:0;font-weight:700;text-align:right}
+.plan .empty{color:var(--muted);line-height:1.65}
+.err{color:#ff8a8a;font-size:14px;min-height:20px;margin:0}
+
+/* footer */
+footer{border-top:1px solid var(--line);padding:56px clamp(18px,5vw,64px) 34px;overflow:hidden}
+.foot-big{font-size:clamp(64px,14vw,190px);font-weight:900;letter-spacing:.06em;line-height:.95;text-align:center;
+  color:transparent;-webkit-text-stroke:1.5px rgba(62,230,255,.4);user-select:none}
+.foot-row{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:34px;
+  font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);letter-spacing:.1em}
+.foot-row a{padding:8px 4px}
+
+/* lightbox */
+.lb{position:fixed;inset:0;z-index:90;background:rgba(3,10,17,.94);display:none;place-items:center;padding:22px}
+.lb.open{display:grid}
+.lb figure{margin:0;max-width:min(1080px,100%)}
+.lb img{border-radius:16px;max-height:78svh;width:100%;object-fit:cover}
+.lb figcaption{display:flex;justify-content:space-between;gap:14px;margin-top:14px;font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--muted)}
+.lb .x{position:absolute;top:18px;right:18px;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);
+  background:var(--panel);color:var(--paper);font-size:20px}
+
+@media(max-width:760px){
+  header{padding:12px 14px;gap:10px}
+  .logo{font-size:16px;letter-spacing:.16em}
+  .logo .mark{width:30px;height:30px}
+  nav a.cta{padding:9px 12px;font-size:10.5px;white-space:nowrap;letter-spacing:.08em}
+  .logo small{display:none}
+  header{overflow:hidden}
+  nav{min-width:0}
+  .rec{top:70px;right:14px;font-size:11px;padding:7px 10px}
+  .corner.tl{top:70px;left:12px}.corner.tr{top:70px;right:12px}
+  .corner.bl,.corner.br{display:none}
+  .crosshair{display:none}
+  .deck-copy{padding-top:120px}
+  .deck-copy p{background:rgba(5,16,25,.55);backdrop-filter:blur(6px);border-radius:12px;padding:14px 16px}
+  h1{text-shadow:0 3px 26px rgba(5,16,25,.65)}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001s!important;transition-duration:.001s!important}
+  html{scroll-behavior:auto}.reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <a class="logo" href="#top" aria-label="AERIS home"><span class="mark"><i></i></span><span>AERIS<small>DRONE FILM CO.</small></span></a>
+  <nav>
+    <a href="#missions">MISSIONS</a><a href="#log">FLIGHT LOG</a><a href="#pricing">ALTITUDE</a><a href="#process">PROCESS</a>
+    <a class="cta" href="#book">BOOK A FLIGHT</a>
+  </nav>
+</header>
+
+<!-- ============ FLIGHT DECK ============ -->
+<div class="deck" id="top">
+  <div class="feed" id="feed" role="img" aria-label="Aerial drone view of turquoise waves washing over a sandy shoreline"></div>
+  <div class="grid-overlay"></div>
+  <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+  <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+  <div class="crosshair"><i></i></div>
+  <div class="coords mono">LAT <span id="lat">24.8607° N</span> · LON <span id="lon">67.0011° E</span></div>
+  <div class="rec"><b></b>REC&nbsp;<span id="recTime">00:00:00</span></div>
+
+  <div id="droneShadow"></div>
+  <svg id="drone" viewBox="0 0 220 130" aria-hidden="true">
+    <g stroke="#0b2233" stroke-width="9" stroke-linecap="round">
+      <line x1="110" y1="62" x2="38" y2="30"/><line x1="110" y1="62" x2="182" y2="30"/>
+      <line x1="110" y1="66" x2="46" y2="96"/><line x1="110" y1="66" x2="174" y2="96"/>
+    </g>
+    <g fill="#0b2233">
+      <ellipse class="prop" cx="34" cy="26" rx="34" ry="5"/>
+      <ellipse class="prop" cx="186" cy="26" rx="34" ry="5"/>
+      <ellipse class="prop" cx="42" cy="100" rx="30" ry="5"/>
+      <ellipse class="prop" cx="178" cy="100" rx="30" ry="5"/>
+      <circle cx="34" cy="28" r="8"/><circle cx="186" cy="28" r="8"/>
+      <circle cx="42" cy="98" r="7"/><circle cx="178" cy="98" r="7"/>
+    </g>
+    <rect x="76" y="44" width="68" height="34" rx="16" fill="#0e2c42"/>
+    <rect x="76" y="44" width="68" height="13" rx="6" fill="#16405e"/>
+    <circle cx="110" cy="88" r="13" fill="#0b2233"/>
+    <circle cx="110" cy="88" r="7" fill="#3ee6ff"/>
+    <circle cx="107" cy="85" r="2.4" fill="#fff"/>
+    <circle cx="88" cy="52" r="3.4" fill="#ff4d4d"/>
+    <circle cx="132" cy="52" r="3.4" fill="#37e08b"/>
+  </svg>
+
+  <aside class="telemetry" aria-hidden="true">
+    <div class="cell"><div class="k">ALTITUDE</div><div class="v"><span id="tAlt">84</span><small> m</small></div></div>
+    <div class="cell"><div class="k">SPEED</div><div class="v"><span id="tSpd">12.4</span><small> m/s</small></div></div>
+    <div class="cell"><div class="k">HEADING</div><div class="v"><span id="tHdg">047</span><small>° NE</small></div></div>
+    <div class="cell"><div class="k">BATTERY</div><div class="v"><span id="tBat">87</span><small>%</small></div><div class="battbar"><i id="battFill"></i></div></div>
+  </aside>
+
+  <div class="deck-copy">
+    <span class="tag"><i></i>LIVE FEED · CAM 01 · 5.1K</span>
+    <h1>The world,<span class="thin">from 120</span>metres <span class="amber">up.</span></h1>
+    <p>AERIS flies cinematic drone photography and film for weddings, real estate, construction and brands — licensed pilots, insured flights, footage that makes people stop scrolling.</p>
+    <div class="deck-ctas">
+      <a class="btn amber" href="#book">Book a flight →</a>
+      <a class="btn ghost" href="#log">See the flight log</a>
+    </div>
+  </div>
+
+  <div class="controls">
+    <span class="lbl">FLIGHT MODE — TRY IT, THE DRONE OBEYS</span>
+    <div class="modes" role="group" aria-label="Flight mode">
+      <button class="mode on" data-mode="orbit" type="button">◉ ORBIT</button>
+      <button class="mode" data-mode="reveal" type="button">↗ REVEAL</button>
+      <button class="mode" data-mode="chase" type="button">≫ CHASE</button>
+      <button class="mode" data-mode="follow" type="button">✛ FOLLOW CURSOR</button>
+    </div>
+    <div class="altctl">
+      <label for="altRange">ALTITUDE</label>
+      <input type="range" id="altRange" min="20" max="120" value="84" step="1" aria-label="Altitude in metres">
+      <output id="altOut">84 m</output>
+    </div>
+    <span class="hint" id="modeHint">ORBIT — the drone circles the subject while the camera holds the shot.</span>
+  </div>
+</div>
+
+<div class="marquee" aria-hidden="true"><div class="track" id="marqueeTrack"></div></div>
+
+<!-- ============ MISSIONS ============ -->
+<section id="missions">
+  <div class="missions">
+    <div class="sticky reveal">
+      <span class="no mono">01 / WHAT WE FLY</span>
+      <h2>Choose your <em>mission</em></h2>
+      <div class="stats">
+        <div class="s"><div class="n"><span data-count="640">640</span>+</div><div class="t">FLIGHTS LOGGED</div></div>
+        <div class="s"><div class="n"><span data-count="9">9</span> yrs</div><div class="t">IN THE AIR</div></div>
+        <div class="s"><div class="n"><span data-count="48">48</span>h</div><div class="t">EDIT TURNAROUND</div></div>
+        <div class="s"><div class="n">5.1K</div><div class="t">CINEMA CAMERAS</div></div>
+      </div>
+    </div>
+    <div class="reveal" id="missionRows"></div>
+  </div>
+</section>
+
+<!-- ============ FLIGHT LOG ============ -->
+<section class="log" id="log">
+  <div class="sec-head reveal">
+    <div><span class="no mono">02 / FLIGHT LOG</span><h2>Recent <em>frames</em></h2></div>
+    <p>Real frames from recent flights. Tap any frame to inspect it full-screen, exactly as it came off the card.</p>
+  </div>
+  <div class="log-grid reveal">
+    <button class="shot s1" type="button" data-cap="Shoreline Orbit — Coastal Wedding" data-meta="ALT 84M · 1/500 · F2.8">
+      <img src="assets/img1.jpg" alt="Top-down aerial photograph of turquoise waves meeting a sandy beach">
+      <span class="frame">FRAME 0142</span>
+      <figcaption><span class="cap">Shoreline Orbit</span><span class="meta">ALT 84M<br>COASTAL WEDDING</span></figcaption>
+    </button>
+    <button class="shot s2" type="button" data-cap="Golden Hour Hover — Product Film" data-meta="ALT 38M · 1/250 · F4">
+      <img src="assets/img2.jpg" alt="Drone silhouetted against a golden sunset sky">
+      <span class="frame">FRAME 0097</span>
+      <figcaption><span class="cap">Golden Hour Hover</span><span class="meta">ALT 38M<br>PRODUCT FILM</span></figcaption>
+    </button>
+    <button class="shot s3" type="button" data-cap="Patchwork Survey — Farmland Mapping" data-meta="ALT 110M · 1/1000 · F5.6">
+      <img src="assets/img3.jpg" alt="Aerial view of green patchwork farmland fields divided by tree lines">
+      <span class="frame">FRAME 0208</span>
+      <figcaption><span class="cap">Patchwork Survey</span><span class="meta">ALT 110M<br>LAND MAPPING</span></figcaption>
+    </button>
+    <button class="shot s4" type="button" data-cap="City Reveal — Property Launch" data-meta="ALT 120M · 1/125 · F2.8">
+      <img src="assets/img4.jpg" alt="Aerial city skyline at dusk with mountains behind">
+      <span class="frame">FRAME 0311</span>
+      <figcaption><span class="cap">City Reveal</span><span class="meta">ALT 120M<br>PROPERTY LAUNCH</span></figcaption>
+    </button>
+  </div>
+</section>
+
+<!-- ============ PRICING ============ -->
+<section id="pricing">
+  <div class="sec-head reveal">
+    <div><span class="no mono">03 / PRICING BY ALTITUDE</span><h2>How high <em>shall we go?</em></h2></div>
+    <p>Pick an altitude on the ruler. Higher means more airtime, more angles and a longer final cut.</p>
+  </div>
+  <div class="reveal">
+    <div class="ruler" id="ruler" role="group" aria-label="Choose a package altitude"></div>
+    <div class="price-panel fade-swap" id="pricePanel"></div>
+  </div>
+</section>
+
+<!-- ============ PROCESS ============ -->
+<section id="process">
+  <div class="sec-head reveal">
+    <div><span class="no mono">04 / FLIGHT PATH</span><h2>Takeoff to <em>delivery</em></h2></div>
+    <p>Four waypoints on every job, so you always know where your footage is.</p>
+  </div>
+  <div class="path-wrap reveal">
+    <svg class="path-svg" viewBox="0 0 1200 150" aria-hidden="true">
+      <path id="flightPath" d="M20,120 C220,20 380,140 600,70 C820,0 980,130 1180,40" fill="none"
+        stroke="#3ee6ff" stroke-width="2.5" stroke-dasharray="8 9" opacity=".65"/>
+      <g fill="#ffb340">
+        <circle cx="20" cy="120" r="7"/><circle cx="405" cy="104" r="7"/>
+        <circle cx="795" cy="42" r="7"/><circle cx="1180" cy="40" r="7"/>
+      </g>
+      <g id="pathDrone">
+        <circle r="15" fill="#0a1e2e" stroke="#3ee6ff" stroke-width="2"/>
+        <path d="M-7,-7 L7,7 M7,-7 L-7,7" stroke="#ffb340" stroke-width="2.6" stroke-linecap="round"/>
+        <circle r="3" fill="#ecf7fc"/>
+      </g>
+    </svg>
+    <div class="waypoints">
+      <div class="wp"><span class="n">WP-01</span><h3>Brief &amp; scout</h3><p>We check the location, airspace, weather window and golden-hour timing before anyone charges a battery.</p></div>
+      <div class="wp"><span class="n">WP-02</span><h3>Flight day</h3><p>Licensed pilot plus camera operator. Every shot on the list, plus the unplanned ones that end up being favourites.</p></div>
+      <div class="wp"><span class="n">WP-03</span><h3>Edit &amp; grade</h3><p>Cinematic colour grade, licensed music, vertical cuts for Reels and Shorts included as standard.</p></div>
+      <div class="wp"><span class="n">WP-04</span><h3>Delivery in 48h</h3><p>Full-resolution film, edited photos and raw selects in a private gallery — within two days of landing.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BOOKING ============ -->
+<section id="book">
+  <div class="sec-head reveal">
+    <div><span class="no mono">05 / FILE A FLIGHT PLAN</span><h2>Book your <em>flight</em></h2></div>
+    <p>Fill the plan and we will confirm pilot, permits and weather window within one working day.</p>
+  </div>
+  <div class="book">
+    <form id="bookForm" class="reveal" novalidate>
+      <div class="frow">
+        <label class="f">YOUR NAME<input id="fName" type="text" placeholder="e.g. Ahmed Raza" autocomplete="name"></label>
+        <label class="f">PHONE / WHATSAPP<input id="fPhone" type="tel" placeholder="03xx xxxxxxx" autocomplete="tel"></label>
+      </div>
+      <div class="frow">
+        <label class="f">SHOOT LOCATION<input id="fLoc" type="text" placeholder="City, venue or pin name"></label>
+        <label class="f">FLIGHT DATE<input id="fDate" type="date"></label>
+      </div>
+      <div class="frow">
+        <label class="f">MISSION TYPE
+          <select id="fMission">
+            <option>Wedding / Event</option><option>Real Estate</option>
+            <option>Construction / Survey</option><option>Tourism / Brand Film</option>
+          </select></label>
+        <label class="f">ALTITUDE PACKAGE
+          <select id="fPack">
+            <option value="60">60m — Essential · Rs 25,000</option>
+            <option value="90" selected>90m — Cinematic · Rs 45,000</option>
+            <option value="120">120m — Full Production · Rs 85,000</option>
+          </select></label>
+      </div>
+      <p class="err" id="formErr" role="alert"></p>
+      <button class="btn amber" type="submit" style="justify-content:center">Generate my flight plan ✈</button>
+    </form>
+    <aside class="plan reveal" id="planCard" aria-live="polite">
+      <span class="k">FLIGHT PLAN · AERIS OPS</span>
+      <h3>Your plan appears here</h3>
+      <p class="empty">Complete the form and this card becomes your confirmed-style flight plan — mission, altitude, date and price — ready to copy and send to us on WhatsApp.</p>
+    </aside>
+  </div>
+</section>
+
+<footer>
+  <div class="foot-big">AERIS</div>
+  <div class="foot-row">
+    <span>© 2026 AERIS DRONE FILM CO.</span>
+    <span>LICENSED · INSURED · 5.1K CINEMA FLEET</span>
+    <span><a href="#missions">MISSIONS</a> · <a href="#log">FLIGHT LOG</a> · <a href="#book">BOOK</a></span>
+  </div>
+</footer>
+
+<div class="lb" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer">
+  <button class="x" id="lbClose" type="button" aria-label="Close viewer">✕</button>
+  <figure><img id="lbImg" alt=""><figcaption><span id="lbCap"></span><span id="lbMeta"></span></figcaption></figure>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(s,c){return (c||document).querySelector(s)};
+var $$=function(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s))};
+var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* marquee */
+var words=["WEDDINGS","REAL ESTATE","CONSTRUCTION","TOURISM","BRAND FILMS","LAND SURVEY","EVENTS","5.1K CINEMA"];
+var half=words.map(function(w){return "<span>"+w+" <b>✦</b></span>"}).join("");
+$("#marqueeTrack").innerHTML=half+half;
+
+/* ---------- drone flight engine ---------- */
+var deck=$(".deck"),feed=$("#feed"),drone=$("#drone"),shadow=$("#droneShadow");
+var mode="orbit",alt=84,t0=performance.now();
+var pos={x:innerWidth*.62,y:innerHeight*.3},target={x:pos.x,y:pos.y},pointer={x:pos.x,y:pos.y,active:false};
+var hints={
+  orbit:"ORBIT — the drone circles the subject while the camera holds the shot.",
+  reveal:"REVEAL — a rising pull-back that unveils the whole location in one move.",
+  chase:"CHASE — fast, low and close. Built for cars, boats and athletes.",
+  follow:"FOLLOW CURSOR — move your mouse or finger; the drone tracks you."
+};
+deck.addEventListener("pointermove",function(e){
+  var r=deck.getBoundingClientRect();
+  pointer.x=e.clientX-r.left;pointer.y=e.clientY-r.top;pointer.active=true;
+});
+deck.addEventListener("pointerleave",function(){pointer.active=false});
+
+function frame(now){
+  var t=(now-t0)/1000,W=deck.clientWidth,H=deck.clientHeight;
+  var cx=W*.5,cy=H*.34;
+  if(mode==="orbit"){
+    target.x=cx+Math.cos(t*.55)*Math.min(W*.3,420);
+    target.y=cy+Math.sin(t*.55)*Math.min(H*.13,110)+Math.sin(t*2.1)*7;
+  }else if(mode==="reveal"){
+    var ph=(t%9)/9,e=ph<.7?ph/.7:1-(ph-.7)/.3;
+    target.x=cx-W*.16+e*W*.32; target.y=cy+H*.16-e*H*.26;
+    feed.style.transform="scale("+(1.34-e*.3)+") translateY("+(e*1.6)+"%)";
+  }else if(mode==="chase"){
+    target.x=cx+Math.sin(t*.9)*Math.min(W*.36,520);
+    target.y=cy+Math.sin(t*1.8)*46+Math.cos(t*.45)*30;
+  }else{
+    target.x=pointer.active?pointer.x:cx+Math.cos(t*.5)*220;
+    target.y=pointer.active?pointer.y:cy+Math.sin(t*.5)*70;
+  }
+  if(mode!=="reveal"){
+    var zoom=1.42-(alt-20)/100*.42; /* higher altitude = wider view */
+    var px=(pos.x/W-.5)*-14,py=(pos.y/H-.5)*-9;
+    feed.style.transform="scale("+zoom+") translate("+px+"px,"+py+"px)";
+  }
+  var ease=mode==="chase"?.075:.045;
+  var vx=(target.x-pos.x)*ease,vy=(target.y-pos.y)*ease;
+  pos.x+=vx;pos.y+=vy;
+  var tilt=Math.max(-22,Math.min(22,vx*2.4));
+  var bob=Math.sin(t*2.4)*5,scale=.72+(120-alt)/100*.55;
+  drone.style.transform="translate("+(pos.x-75)+"px,"+(pos.y-58+bob)+"px) rotate("+tilt+"deg) scale("+scale+")";
+  shadow.style.transform="translate("+(pos.x-60+vx*6)+"px,"+(pos.y+86)+"px) scale("+(1.5-scale*.55)+")";
+  shadow.style.opacity=String(.35+(scale-.72)*.5);
+  /* telemetry */
+  var spd=Math.min(28,Math.abs(vx)*1.15+Math.abs(vy)*.8+3).toFixed(1);
+  $("#tSpd").textContent=spd;
+  $("#tAlt").textContent=Math.round(alt+Math.sin(t*1.3)*1.6);
+  $("#tHdg").textContent=String(Math.round((47+t*7)%360)).padStart(3,"0");
+  $("#lat").textContent=(24.8607+pos.y/H*.004).toFixed(4)+"° N";
+  $("#lon").textContent=(67.0011+pos.x/W*.004).toFixed(4)+"° E";
+  if(!reduced)requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* REC timer + battery */
+var sec=0,bat=87;
+setInterval(function(){
+  sec++;var h=String(Math.floor(sec/3600)).padStart(2,"0"),m=String(Math.floor(sec/60)%60).padStart(2,"0"),s=String(sec%60).padStart(2,"0");
+  $("#recTime").textContent=h+":"+m+":"+s;
+  if(sec%45===0&&bat>41){bat--;$("#tBat").textContent=bat;$("#battFill").style.width=bat+"%";}
+},1000);
+
+/* modes + altitude */
+$$(".mode").forEach(function(b){
+  b.addEventListener("click",function(){
+    $$(".mode").forEach(function(x){x.classList.remove("on")});
+    b.classList.add("on");mode=b.dataset.mode;
+    $("#modeHint").textContent=hints[mode];
+  });
+});
+var altRange=$("#altRange");
+altRange.addEventListener("input",function(){
+  alt=+altRange.value;$("#altOut").textContent=alt+" m";
+});
+
+/* ---------- missions ---------- */
+var missions=[
+ {t:"Weddings & Events",a:"ALT 40–80M",d:"The venue from above, the couple in the middle of it all. We fly the establishing orbit, the aisle reveal and the sparkler exit — quietly, without stealing the day.",list:["Full-day aerial coverage","60–90s highlight film","Vertical Reels cut included","Same-week delivery"]},
+ {t:"Real Estate",a:"ALT 60–120M",d:"Houses sell from the sky. Boundary fly-overs, neighbourhood context and a sunset hero shot that makes a listing impossible to scroll past.",list:["Property + plot boundary orbit","Neighbourhood & road access shots","Twilight hero frame","Photos + 45s film"]},
+ {t:"Construction & Survey",a:"ALT 90–120M",d:"Progress you can measure. Repeatable flight paths over your site, orthomosaic maps and dated photo sets for clients and investors.",list:["Weekly / monthly progress flights","Orthomosaic site maps","Volume & area estimates","Dated archive gallery"]},
+ {t:"Tourism & Brand Films",a:"ALT 30–120M",d:"Hotels, resorts, restaurants and destinations — the one shot that fills bookings. FPV chase flights through spaces, plus calm cinematic orbits.",list:["FPV indoor fly-throughs","Golden-hour hero sequences","Social-first vertical edits","Licensed music & grade"]}
+];
+$("#missionRows").innerHTML=missions.map(function(m,i){
+  return '<div class="mrow'+(i===0?" open":"")+'"><button type="button" aria-expanded="'+(i===0)+'">'+
+    '<span class="idx">0'+(i+1)+'</span><span class="ttl">'+m.t+'</span><span class="alt">'+m.a+'</span><span class="plus">+</span></button>'+
+    '<div class="mbody"><div class="inner"><p>'+m.d+'</p><ul>'+m.list.map(function(x){return "<li>"+x+"</li>"}).join("")+"</ul></div></div></div>";
+}).join("");
+function setRow(row,open){
+  row.classList.toggle("open",open);
+  row.querySelector("button").setAttribute("aria-expanded",open);
+  var body=row.querySelector(".mbody");
+  body.style.maxHeight=open?body.scrollHeight+"px":"0px";
+}
+$$(".mrow").forEach(function(row,i){
+  if(i===0)requestAnimationFrame(function(){setRow(row,true)});
+  row.querySelector("button").addEventListener("click",function(){
+    var was=row.classList.contains("open");
+    $$(".mrow").forEach(function(r){setRow(r,false)});
+    if(!was)setRow(row,true);
+  });
+});
+
+/* ---------- pricing ---------- */
+var packs=[
+ {alt:60,name:"Essential",price:"Rs 25,000",per:"per flight",blurb:"One location, one golden window. Perfect for a single property or a short event highlight.",
+  list:["45 minutes airtime","15 edited aerial photos","45-second film","Delivery in 48 hours"]},
+ {alt:90,name:"Cinematic",price:"Rs 45,000",per:"per flight",blurb:"Our most-booked altitude. Two locations or a full event arc, with FPV and orbit work combined.",
+  list:["2 hours airtime, 2 locations","30 edited aerial photos","90-second cinematic film","Vertical Reels + Shorts cuts","Delivery in 48 hours"]},
+ {alt:120,name:"Full Production",price:"Rs 85,000",per:"per day",blurb:"A full production day at maximum altitude — crew, FPV, twilight and a film built for campaigns.",
+  list:["Full day, unlimited locations","60 edited aerial photos","3-minute campaign film","FPV fly-throughs included","Raw footage handover"]}
+];
+var ruler=$("#ruler"),panel=$("#pricePanel"),curPack=1;
+ruler.innerHTML=packs.map(function(p,i){
+  var left=12+i*37;
+  return '<span class="lab" style="left:'+left+'%">'+p.name.toUpperCase()+'</span>'+
+    '<button type="button" class="stop'+(i===curPack?" on":"")+'" style="left:'+left+'%" data-i="'+i+'" aria-label="'+p.name+' package, '+p.alt+' metres">'+p.alt+'<small>METRES</small></button>';
+}).join("");
+function renderPack(i){
+  var p=packs[i];
+  panel.innerHTML=
+    '<div><span class="k">'+p.alt+'M · '+p.name.toUpperCase()+'</span><div class="big">'+p.price+' <small>'+p.per+'</small></div><p>'+p.blurb+'</p></div>'+
+    '<div class="mid"><span class="k">INCLUDED</span><ul>'+p.list.map(function(x){return "<li>"+x+"</li>"}).join("")+'</ul></div>'+
+    '<div><span class="k">READY?</span><p>Licensed pilot, insured flight and permits handled by AERIS. Weather reschedule is always free.</p>'+
+    '<a class="btn amber" href="#book" style="margin-top:20px">Fly at '+p.alt+'m →</a></div>';
+  var sel=$("#fPack");if(sel)sel.value=String(p.alt);
+}
+renderPack(curPack);
+$$(".stop",ruler).forEach(function(b){
+  b.addEventListener("click",function(){
+    $$(".stop",ruler).forEach(function(x){x.classList.remove("on")});
+    b.classList.add("on");curPack=+b.dataset.i;
+    panel.classList.add("out");
+    setTimeout(function(){renderPack(curPack);panel.classList.remove("out")},240);
+  });
+});
+
+/* ---------- lightbox ---------- */
+var lb=$("#lightbox");
+$$(".shot").forEach(function(s){
+  s.addEventListener("click",function(){
+    var img=s.querySelector("img");
+    $("#lbImg").src=img.src;$("#lbImg").alt=img.alt;
+    $("#lbCap").textContent=s.dataset.cap;$("#lbMeta").textContent=s.dataset.meta;
+    lb.classList.add("open");
+  });
+});
+function closeLb(){lb.classList.remove("open")}
+$("#lbClose").addEventListener("click",closeLb);
+lb.addEventListener("click",function(e){if(e.target===lb)closeLb()});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeLb()});
+
+/* ---------- scroll reveal + counters + path drone ---------- */
+var io=new IntersectionObserver(function(es){
+  es.forEach(function(e){
+    if(!e.isIntersecting)return;
+    e.target.classList.add("in");
+    $$("[data-count]",e.target).forEach(function(n){
+      var end=+n.dataset.count,st=null;
+      function step(ts){if(!st)st=ts;var p=Math.min(1,(ts-st)/1400);
+        n.textContent=Math.round(end*(1-Math.pow(1-p,3)));
+        if(p<1)requestAnimationFrame(step);}
+      requestAnimationFrame(step);
+    });
+    io.unobserve(e.target);
+  });
+},{threshold:.16});
+$$(".reveal").forEach(function(el){io.observe(el)});
+
+var path=$("#flightPath"),pd=$("#pathDrone");
+if(path&&pd&&!reduced){
+  var len=path.getTotalLength(),p0=performance.now();
+  (function flyPath(now){
+    var p=((now-p0)/9000)%1,pt=path.getPointAtLength(p*len);
+    pd.setAttribute("transform","translate("+pt.x+","+pt.y+")");
+    requestAnimationFrame(flyPath);
+  })(p0);
+}else if(pd){pd.setAttribute("transform","translate(600,70)");}
+
+/* ---------- booking ---------- */
+$("#fDate").min=new Date().toISOString().split("T")[0];
+$("#bookForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  var name=$("#fName").value.trim(),phone=$("#fPhone").value.trim(),
+      loc=$("#fLoc").value.trim(),date=$("#fDate").value,
+      mission=$("#fMission").value,packVal=$("#fPack").value;
+  var pack=packs.filter(function(p){return String(p.alt)===packVal})[0]||packs[1];
+  var err=$("#formErr");
+  if(!name||!phone||!loc||!date){err.textContent="Please fill name, phone, location and date — a flight plan needs all four.";return;}
+  if(phone.replace(/\D/g,"").length<10){err.textContent="That phone number looks short — please check it.";return;}
+  err.textContent="";
+  var niceDate=new Date(date+"T00:00:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  var code="AERIS-"+Math.random().toString(36).slice(2,7).toUpperCase();
+  var planText="AERIS FLIGHT PLAN "+code+"\nName: "+name+"\nPhone: "+phone+"\nMission: "+mission+
+    "\nLocation: "+loc+"\nDate: "+niceDate+"\nPackage: "+pack.alt+"m "+pack.name+" — "+pack.price;
+  $("#planCard").innerHTML=
+    '<span class="k">FLIGHT PLAN · '+code+'</span><h3>Cleared for takeoff, '+name.split(" ")[0]+'</h3>'+
+    '<dl>'+
+    '<div><dt>MISSION</dt><dd>'+mission+'</dd></div>'+
+    '<div><dt>LOCATION</dt><dd>'+loc+'</dd></div>'+
+    '<div><dt>DATE</dt><dd>'+niceDate+'</dd></div>'+
+    '<div><dt>ALTITUDE</dt><dd>'+pack.alt+'m · '+pack.name+'</dd></div>'+
+    '<div><dt>TOTAL</dt><dd>'+pack.price+'</dd></div>'+
+    '<div><dt>PILOT</dt><dd>Assigned on confirmation</dd></div></dl>'+
+    '<p class="empty">Copy this plan and send it to AERIS on WhatsApp — we confirm pilot, permits and the weather window within one working day.</p>'+
+    '<button class="btn amber" type="button" id="copyPlan" style="margin-top:18px;width:100%;justify-content:center">Copy flight plan</button>';
+  $("#copyPlan").addEventListener("click",function(){
+    var btn=this;
+    function done(){btn.textContent="Copied ✓ — send it on WhatsApp";}
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(planText).then(done,function(){btn.textContent=planText;});
+    }else{btn.textContent=planText;}
+  });
+  $("#planCard").scrollIntoView({behavior:reduced?"auto":"smooth",block:"nearest"});
+});
+})();
+</script>
+</body>
+</html>
